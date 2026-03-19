@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Habilidades Blandas - Estudiante Siglo XXI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --accent: #f43f5e;
+            --bg: #0f172a;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* =====================================================
+           FIX #2: Se separó la transición de .glass-card y
+           .reveal para que no se pisen entre sí.
+           .glass-card tiene su propio transition específico.
+           ===================================================== */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            /* Solo se transicionan las propiedades necesarias,
+               no "all", para evitar conflictos con .reveal */
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                        border-color 0.4s ease,
+                        box-shadow 0.4s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(99, 102, 241, 0.2);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #f43f5e 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+        }
+
+        /* =====================================================
+           FIX PRINCIPAL: .reveal se aplica solo al WRAPPER,
+           nunca a la card clickeable. Así la opacity:0 del
+           wrapper no interfiere con el contenido de la card
+           ni con el acordeón.
+           ===================================================== */
+        .reveal-wrapper {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        }
+
+        .reveal-wrapper.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Reveal para elementos que NO son cards (títulos, etc.) */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Acordeón: la transición ocurre solo en skill-detail,
+           aislada del resto del componente */
+        .skill-detail {
+            max-height: 0;
+            overflow: hidden;
+            /* Solo transicionamos las propiedades que necesitamos */
+            transition: max-height 0.45s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+
+        .card-active .skill-detail {
+            max-height: 600px;
+            opacity: 1;
+        }
+
+        .hero-blob {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            filter: blur(80px);
+            border-radius: 50%;
+            z-index: -1;
+            animation: move 20s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%); }
+            to { transform: translate(120%, 80%); }
+        }
+        
+        @media (max-width: 768px) {
+            .hero-blob {
+                width: 200px;
+                height: 200px;
+            }
+            
+            h2 {
+                font-size: 2.5rem !important;
+            }
+            
+            .glass-card {
+                padding: 1.5rem !important;
+            }
+            
+            nav h1 {
+                font-size: 1.25rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .hero-blob {
+                width: 150px;
+                height: 150px;
+            }
+        }
+
+        .btn-fancy {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .btn-fancy::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 300%;
+            height: 300%;
+            background: rgba(255,255,255,0.1);
+            transform: translate(-50%, -50%) rotate(45deg) scale(0);
+            transition: transform 0.6s;
+        }
+
+        .btn-fancy:hover::after {
+            transform: translate(-50%, -50%) rotate(45deg) scale(1);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Background Elements -->
+    <div class="hero-blob" style="top: 10%; left: 10%;"></div>
+    <div class="hero-blob" style="bottom: 10%; right: 10%; background: var(--accent); opacity: 0.3;"></div>
+
+    <nav class="p-6 flex justify-between items-center sticky top-0 z-50 bg-[#0f172a]/80 backdrop-blur-md">
+        <h1 class="text-2xl font-bold gradient-text">Mis SoftSkills</h1>
+        <div class="space-x-6 hidden md:block">
+            <a href="#inicio" class="hover:text-indigo-400 transition">Inicio</a>
+            <a href="#habilidades" class="hover:text-indigo-400 transition">Habilidades</a>
+            <a href="#bibliografia" class="hover:text-indigo-400 transition">Referencias</a>
+            <a href="#desarrollo" class="hover:text-indigo-400 transition">Mi Plan</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header id="inicio" class="min-h-screen flex flex-col items-center justify-center text-center px-4 py-20">
+        <h2 class="text-4xl md:text-7xl font-extrabold mb-6 reveal leading-tight">
+            Por Alcántara Soto<br><span class="gradient-text">Miguel Arturo</span>
+        </h2>
+        <p class="text-lg md:text-xl text-slate-400 max-w-2xl mb-8 reveal px-4" style="transition-delay: 0.2s">
+            ¿Sabías que el éxito profesional depende en un 85% de tus habilidades blandas? 
+            Descubre cómo transformar tu potencial en impacto real.
+        </p>
+        <a href="#habilidades" class="btn-fancy bg-indigo-600 px-6 md:px-8 py-3 md:py-4 rounded-full font-semibold shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 transition">
+            Mi Indagación
+        </a>
+    </header>
+
+    <!-- Definition Section -->
+    <section class="py-16 md:py-20 px-4 md:px-6 max-w-6xl mx-auto">
+        <div class="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
+            <div class="reveal">
+                <h3 class="text-2xl md:text-3xl font-bold mb-6">¿Qué son las <span class="text-indigo-400">Habilidades Blandas</span>?</h3>
+                <div class="glass-card p-6 md:p-8 rounded-3xl leading-relaxed">
+                    <p class="mb-4 text-sm md:text-base">
+                        Son un conjunto de atributos personales, rasgos de personalidad y habilidades de comunicación que determinan cómo interactuamos con los demás y cómo enfrentamos los retos.
+                    </p>
+                    <p class="text-indigo-300 font-semibold italic text-sm md:text-base">
+                        "En mis palabras: Es la capacidad de ser humano en un mundo tecnológico (literalmente ser un humano); es saber conectar, entender y resolver problemas junto a otros."
+                    </p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 md:gap-4 reveal" style="transition-delay: 0.4s">
+                <div class="bg-indigo-500/20 p-4 md:p-6 rounded-2xl border border-indigo-500/30 text-center">
+                    <i class="fas fa-brain text-2xl md:text-3xl mb-2 md:mb-3 text-indigo-400"></i>
+                    <p class="text-xs md:text-sm font-bold">Mentalidad</p>
+                </div>
+                <div class="bg-purple-500/20 p-4 md:p-6 rounded-2xl border border-purple-500/30 text-center">
+                    <i class="fas fa-heart text-2xl md:text-3xl mb-2 md:mb-3 text-purple-400"></i>
+                    <p class="text-xs md:text-sm font-bold">Empatía</p>
+                </div>
+                <div class="bg-pink-500/20 p-4 md:p-6 rounded-2xl border border-pink-500/30 text-center">
+                    <i class="fas fa-comments text-2xl md:text-3xl mb-2 md:mb-3 text-pink-400"></i>
+                    <p class="text-xs md:text-sm font-bold">Escucha</p>
+                </div>
+                <div class="bg-blue-500/20 p-4 md:p-6 rounded-2xl border border-blue-500/30 text-center">
+                    <i class="fas fa-users text-2xl md:text-3xl mb-2 md:mb-3 text-blue-400"></i>
+                    <p class="text-xs md:text-sm font-bold">Vínculo</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Skills Grid -->
+    <section id="habilidades" class="py-16 md:py-20 px-4 md:px-6 bg-slate-900/50">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-12 md:mb-16 reveal">
+                <h3 class="text-3xl md:text-4xl font-bold mb-4">Habilidades Clave a Desarrollar</h3>
+                <p class="text-slate-400 text-sm md:text-base px-4">Haga clic en cada tarjeta para ver mi interpretación y plan de acción.</p>
+            </div>
+
+            <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8" id="skillsContainer">
+                <!-- Skill cards will be injected by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Bibliography Section -->
+    <section id="bibliografia" class="py-16 md:py-20 px-4 md:px-6 max-w-6xl mx-auto">
+        <div class="reveal">
+            <div class="text-center mb-12">
+                <h3 class="text-3xl md:text-4xl font-bold mb-4 gradient-text">📚 Referencias Bibliográficas</h3>
+                <p class="text-slate-400 text-sm md:text-base">Fuentes consultadas para esta investigación</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Libros -->
+                <div class="glass-card p-6 md:p-8 rounded-3xl">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-400 text-2xl mr-4">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <h4 class="text-xl md:text-2xl font-bold">Libros</h4>
+                    </div>
+                    <ul class="space-y-4 text-sm md:text-base text-slate-300">
+                        <li class="pl-4 border-l-2 border-indigo-500/50">
+                            Goleman, D. (1995). <em class="text-indigo-300">Inteligencia Emocional</em>. Kairós.
+                        </li>
+                        <li class="pl-4 border-l-2 border-purple-500/50">
+                            Carnegie, D. (2010). <em class="text-purple-300">Cómo ganar amigos e influir sobre las personas</em>. Elipse.
+                        </li>
+                        <li class="pl-4 border-l-2 border-pink-500/50">
+                            Covey, S. R. (2015). <em class="text-pink-300">Los 7 hábitos de la gente altamente efectiva</em>. Paidós.
+                        </li>
+                        <li class="pl-4 border-l-2 border-blue-500/50">
+                            Pink, D. H. (2009). <em class="text-blue-300">Drive: La sorprendente verdad sobre qué nos motiva</em>. Gestión 2000.
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Cibergrafía -->
+                <div class="glass-card p-6 md:p-8 rounded-3xl">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400 text-2xl mr-4">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <h4 class="text-xl md:text-2xl font-bold">Cibergrafía</h4>
+                    </div>
+                    <ul class="space-y-4 text-sm md:text-base">
+                        <li class="pl-4 border-l-2 border-emerald-500/50">
+                            <a href="https://www.weforum.org/reports/the-future-of-jobs-report-2023/digest" target="_blank" class="text-emerald-300 hover:text-emerald-200 transition">
+                                World Economic Forum. (2023). <em>The Future of Jobs Report 2023</em>
+                                <i class="fas fa-external-link-alt text-xs ml-1"></i>
+                            </a>
+                        </li>
+                        <li class="pl-4 border-l-2 border-teal-500/50">
+                            <a href="https://learning.linkedin.com/resources/workplace-learning-report-2024" target="_blank" class="text-teal-300 hover:text-teal-200 transition">
+                                LinkedIn Learning. (2024). <em>Workplace Learning Report 2024</em>
+                                <i class="fas fa-external-link-alt text-xs ml-1"></i>
+                            </a>
+                        </li>
+                        <li class="pl-4 border-l-2 border-cyan-500/50">
+                            <a href="https://hbr.org/topic/subject/emotional-intelligence" target="_blank" class="text-cyan-300 hover:text-cyan-200 transition">
+                                Harvard Business Review. <em>Emotional Intelligence in Leadership</em>
+                                <i class="fas fa-external-link-alt text-xs ml-1"></i>
+                            </a>
+                        </li>
+                        <li class="pl-4 border-l-2 border-sky-500/50">
+                            <a href="https://www.oecd.org/en/data/tools/oecd-learning-compass-2030.html" target="_blank" class="text-sky-300 hover:text-sky-200 transition">
+                                OECD. (2019). <em>Learning Compass 2030 - Future of Education and Skills</em>
+                                <i class="fas fa-external-link-alt text-xs ml-1"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Additional Note -->
+            <div class="mt-8 glass-card p-6 rounded-2xl border-l-4 border-indigo-500">
+                <p class="text-sm md:text-base text-slate-300 italic">
+                    <i class="fas fa-info-circle text-indigo-400 mr-2"></i>
+                    Estas fuentes fueron consultadas para comprender la importancia de las habilidades blandas en el contexto del siglo XXI y su impacto en el desarrollo profesional y personal.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer / CTA -->
+    <footer id="desarrollo" class="py-16 md:py-20 text-center border-t border-slate-800 px-4">
+        <div class="reveal">
+            <h4 class="text-xl md:text-2xl font-bold mb-4">Reflexión Final</h4>
+            <p class="text-slate-400 max-w-xl mx-auto px-4 md:px-6 mb-10 text-sm md:text-base">
+                El aprendizaje no termina en los libros. Desarrollar estas habilidades requiere práctica diaria, 
+                autoconocimiento y la valentía de salir de nuestra zona de confort.
+            </p>
+            <p class="text-xs md:text-sm uppercase tracking-widest text-indigo-500 font-bold">Creado por Alcántara Soto Miguel Arturo del grupo 6IM5</p>
+        </div>
+    </footer>
+
+    <script>
+        // Data for the skills
+        const skillsData = [
+            {
+                title: "Pensamiento Crítico",
+                icon: "fa-lightbulb",
+                color: "indigo",
+                explanation: "Para mí, es no aceptar las cosas 'porque sí'. Es cuestionar la información, analizar diferentes perspectivas y formar una opinión propia basada en evidencias.",
+                strategy: "Voy a leer noticias de fuentes opuestas y participar activamente en debates escolares para practicar la argumentación lógica."
+            },
+            {
+                title: "Comunicación Asertiva",
+                icon: "fa-bullhorn",
+                color: "purple",
+                explanation: "Es el arte de decir lo que pienso y siento de forma clara y respetuosa, sin herir a los demás pero sin dejar de defender mis ideas.",
+                strategy: "Practicaré la técnica del 'Mensaje Yo' al expresar mis desacuerdos en trabajos en equipo, enfocándome en soluciones."
+            },
+            {
+                title: "Resiliencia y Adaptabilidad",
+                icon: "fa-shield-halved",
+                color: "pink",
+                explanation: "Es la capacidad de no rendirse cuando algo sale mal. En el siglo XXI, todo cambia rápido; ser resiliente es aprender a 'surfear' el cambio.",
+                strategy: "Cuando reciba una mala calificación, en lugar de frustrarme, haré un análisis de errores para mejorar en la siguiente entrega."
+            },
+            {
+                title: "Colaboración Digital",
+                icon: "fa-laptop-code",
+                color: "blue",
+                explanation: "No es solo usar Zoom, es saber trabajar con personas de cualquier parte del mundo usando herramientas digitales de forma eficiente y coordinada.",
+                strategy: "Aprenderé a usar herramientas de gestión de proyectos como Notion o Trello para organizar mis trabajos grupales."
+            },
+            {
+                title: "Inteligencia Emocional",
+                icon: "fa-hand-holding-heart",
+                color: "rose",
+                explanation: "Es entender qué estoy sintiendo y por qué, y ser capaz de gestionar esas emociones para que no me controlen en momentos de estrés.",
+                strategy: "Implementaré 5 minutos de meditación diaria y llevaré un diario de gratitud para reconocer mis estados de ánimo."
+            },
+            {
+                title: "Creatividad e Innovación",
+                icon: "fa-wand-magic-sparkles",
+                color: "amber",
+                explanation: "Es buscar soluciones nuevas a problemas viejos. Es perder el miedo a equivocarse mientras intentas algo diferente.",
+                strategy: "Dedicaré tiempo a hobbies creativos como el dibujo o la programación de pequeños juegos para entrenar mi mente divergente."
+            }
+        ];
+
+        // Inject skills into the DOM
+        const container = document.getElementById('skillsContainer');
+        
+        // Color mapping for dynamic classes
+        const colorClasses = {
+            'indigo': { bg: 'bg-indigo-500/20', text: 'text-indigo-400' },
+            'purple': { bg: 'bg-purple-500/20', text: 'text-purple-400' },
+            'pink': { bg: 'bg-pink-500/20', text: 'text-pink-400' },
+            'blue': { bg: 'bg-blue-500/20', text: 'text-blue-400' },
+            'rose': { bg: 'bg-rose-500/20', text: 'text-rose-400' },
+            'amber': { bg: 'bg-amber-500/20', text: 'text-amber-400' }
+        };
+        
+        skillsData.forEach((skill, index) => {
+            // FIX PRINCIPAL: El wrapper se encarga de la animación de entrada.
+            // La card es un elemento independiente, sin opacity:0,
+            // por lo que el acordeón funciona correctamente desde el inicio.
+            const wrapper = document.createElement('div');
+            wrapper.className = 'reveal-wrapper';
+            wrapper.style.transitionDelay = `${(index % 3) * 0.15}s`;
+
+            const card = document.createElement('div');
+            card.className = 'glass-card p-6 md:p-8 rounded-3xl cursor-pointer';
+
+            const colors = colorClasses[skill.color];
+
+            card.innerHTML = `
+                <div class="mb-4 md:mb-6 flex justify-between items-start">
+                    <div class="w-12 h-12 md:w-14 md:h-14 ${colors.bg} rounded-2xl flex items-center justify-center ${colors.text} text-xl md:text-2xl">
+                        <i class="fas ${skill.icon}"></i>
+                    </div>
+                    <i class="fas fa-chevron-down text-slate-600 transition-transform duration-300"></i>
+                </div>
+                <h4 class="text-lg md:text-xl font-bold mb-3 md:mb-4">${skill.title}</h4>
+                <div class="skill-detail">
+                    <div class="pt-3 md:pt-4 border-t border-slate-700/50">
+                        <p class="text-xs md:text-sm text-indigo-400 font-semibold mb-2 uppercase tracking-tighter">Mi Explicación:</p>
+                        <p class="text-slate-300 mb-3 md:mb-4 italic text-sm md:text-base">"${skill.explanation}"</p>
+                        <p class="text-xs md:text-sm text-emerald-400 font-semibold mb-2 uppercase tracking-tighter">¿Cómo la desarrollaré?:</p>
+                        <p class="text-slate-300 text-xs md:text-sm">${skill.strategy}</p>
+                    </div>
+                </div>
+            `;
+
+            card.addEventListener('click', () => {
+                const isAlreadyOpen = card.classList.contains('card-active');
+
+                // Cierra TODAS las cards abiertas (acordeón)
+                container.querySelectorAll('.card-active').forEach(openCard => {
+                    openCard.classList.remove('card-active');
+                    openCard.querySelector('.fa-chevron-down').style.transform = 'rotate(0deg)';
+                });
+
+                // Si la que se clickeó no estaba abierta, ábrela
+                if (!isAlreadyOpen) {
+                    card.classList.add('card-active');
+                    card.querySelector('.fa-chevron-down').style.transform = 'rotate(180deg)';
+                }
+            });
+
+            wrapper.appendChild(card);
+            container.appendChild(wrapper);
+        });
+
+        // Scroll Reveal Logic
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    // Limpiar delay y dejar de observar una vez revelado
+                    setTimeout(() => {
+                        entry.target.style.transitionDelay = '0s';
+                    }, 900);
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        // Observar tanto los wrappers de cards como los elementos reveal normales
+        document.querySelectorAll('.reveal-wrapper, .reveal').forEach(el => observer.observe(el));
+
+        // Smooth Scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>

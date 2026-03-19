@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Física Animada: El Galvanómetro</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+
+        :root {
+            --bg-color: #a05858;
+            --ink-color: #2d3436;
+            --accent-blue: #0984e3;
+            --accent-red: #d63031;
+            --paper-line: rgba(178, 190, 195, 0.3);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(90deg, transparent 79px, rgba(255, 118, 117, 0.5) 79px, rgba(255, 118, 117, 0.5) 81px, transparent 81px),
+                linear-gradient(var(--paper-line) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 30px;
+            font-family: 'Patrick Hand', cursive;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+            z-index: 1;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .header {
+            position: absolute;
+            top: 40px;
+            left: 100px;
+            transform: rotate(-1deg);
+        }
+
+        h1 { margin: 0; color: var(--accent-blue); font-size: 2.8rem; }
+        p { margin: 5px 0; font-size: 1.4rem; color: var(--ink-color); }
+
+        /* Contenedor de Toppings */
+        #toppings-shelf {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            pointer-events: auto;
+            background: rgba(255,255,255,0.8);
+            padding: 15px;
+            border: 2px dashed var(--ink-color);
+            border-radius: 15px;
+        }
+
+        .topping {
+            width: 80px;
+            height: 80px;
+            cursor: grab;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 2px solid var(--ink-color);
+            border-radius: 10px;
+            transition: transform 0.2s;
+            text-align: center;
+            font-size: 0.9rem;
+            box-shadow: 3px 3px 0px var(--ink-color);
+        }
+
+        .topping:hover { transform: scale(1.1) rotate(3deg); }
+        .topping span { font-size: 2rem; display: block; }
+
+        /* Globo de Texto (Información de Física) */
+        #info-bubble {
+            position: absolute;
+            top: 15%;
+            right: 5%;
+            width: 400px;
+            max-width: 90vw;
+            max-height: 70vh;
+            background: white;
+            border: 3px solid var(--ink-color);
+            padding: 20px;
+            border-radius: 30px;
+            display: none;
+            pointer-events: auto;
+            box-shadow: 8px 8px 0px rgba(0,0,0,0.1);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        #info-bubble h3 { 
+            margin-top: 0; 
+            color: var(--accent-red); 
+            font-size: 1.3rem;
+            line-height: 1.3;
+        }
+        
+        #info-bubble p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin: 10px 0;
+            word-wrap: break-word;
+        }
+        
+        #info-bubble button {
+            margin-top: 15px;
+            padding: 8px 20px;
+            font-size: 1rem;
+            border-radius: 10px;
+        }
+
+        /* Referencias Bibliográficas */
+        #references {
+            position: absolute;
+            top: 35%;
+            left: 3%;
+            width: 340px;
+            max-width: 38vw;
+            max-height: 55vh;
+            background: rgba(255, 255, 255, 0.95);
+            border: 3px solid var(--ink-color);
+            padding: 18px;
+            border-radius: 20px;
+            box-shadow: 6px 6px 0px rgba(0,0,0,0.1);
+            pointer-events: auto;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        #references h3 {
+            margin-top: 0;
+            margin-bottom: 12px;
+            color: var(--accent-blue);
+            font-size: 1.3rem;
+            border-bottom: 2px dashed var(--ink-color);
+            padding-bottom: 8px;
+        }
+
+        #references ul {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0;
+        }
+
+        #references li {
+            margin: 10px 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            padding-left: 25px;
+            position: relative;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        #references li::before {
+            content: "📚";
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+
+        #references a {
+            color: var(--accent-blue);
+            text-decoration: none;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            display: inline-block;
+            max-width: 100%;
+        }
+
+        #references a:hover {
+            text-decoration: underline;
+        }
+        
+        #references em {
+            font-style: italic;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .header { left: 40px; top: 20px; }
+            h1 { font-size: 2rem; }
+            .header p { font-size: 1.1rem; }
+            #toppings-shelf { 
+                width: 95%; 
+                flex-wrap: wrap; 
+                justify-content: center; 
+                bottom: 20px;
+                padding: 10px;
+            }
+            .topping {
+                width: 70px;
+                height: 70px;
+                font-size: 0.8rem;
+            }
+            .topping span { font-size: 1.5rem; }
+            #info-bubble { 
+                width: 85%; 
+                max-width: 85vw;
+                right: 7.5%; 
+                left: 7.5%;
+                top: 120px;
+                max-height: 60vh;
+                padding: 15px;
+            }
+            #info-bubble h3 { font-size: 1.1rem; }
+            #info-bubble p { font-size: 0.95rem; line-height: 1.5; }
+            #references {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            h1 { font-size: 1.5rem; }
+            .header p { font-size: 0.9rem; }
+            .topping {
+                width: 60px;
+                height: 60px;
+                font-size: 0.7rem;
+            }
+            .topping span { font-size: 1.3rem; }
+            #info-bubble {
+                top: 100px;
+                max-height: 55vh;
+                padding: 12px;
+            }
+            #info-bubble h3 { font-size: 1rem; }
+            #info-bubble p { font-size: 0.85rem; }
+        }
+        
+        @media (max-width: 1200px) {
+            #references {
+                width: 280px;
+                max-width: 32vw;
+                font-size: 0.85rem;
+                padding: 15px;
+                max-height: 50vh;
+            }
+            #references h3 { font-size: 1.1rem; }
+            #references li { font-size: 0.8rem; margin: 8px 0; }
+        }
+        
+        @media (max-width: 1024px) {
+            #references {
+                width: 260px;
+                max-width: 30vw;
+                padding: 12px;
+                top: 30%;
+            }
+            #references h3 { font-size: 1rem; }
+            #references li { font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="ui-layer">
+            <div class="header">
+                <h1>Física: El Galvanómetro</h1>
+                <p>¡Dale un dulce a Hachi para aprender!</p>
+                <h2>Elaborado por Alcántara Soto Miguel Arturo del grupo 6IM5</h2>
+            </div>
+
+            <div id="info-bubble">
+                <h3 id="info-title">Título</h3>
+                <p id="info-text">Contenido de física aquí...</p>
+                <button onclick="closeBubble()" style="cursor:pointer; background:none; border:1px solid #ccc; font-family:inherit;">Cerrar</button>
+            </div>
+
+            <div id="references">
+                <h3>📖 Referencias</h3>
+                <ul>
+                    <li>Serway, R. A., & Jewett, J. W. (2018). <em>Física para ciencias e ingeniería</em> (10ª ed.). Cengage Learning.</li>
+                    <li>Tipler, P. A., & Mosca, G. (2010). <em>Física para la ciencia y la tecnología</em> (6ª ed.). Reverté.</li>
+                    <li>Halliday, D., Resnick, R., & Walker, J. (2014). <em>Fundamentos de Física</em> (9ª ed.). Wiley.</li>
+                    <li><a href="https://espanol.libretexts.org/Fisica/Electricidad_y_Magnetismo/Electricidad_y_Magnetismo_(Tatum)" target="_blank">https://espanol.libretexts.org/Fisica/Electricidad_y_Magnetismo/Electricidad_y_Magnetismo_(Tatum)</a></li>
+                    <li><a href="https://espanol.libretexts.org/Bookshelves/Fisica/Fisica_Conceptual/Introducci%C3%B3n_a_la_F%C3%ADsica_(Parque)/04:_F%C3%ADsica_Cl%C3%A1sica_-_Termodin%C3%A1mica,_Electricidad_y_Magnetismo,_y_Luz/10:_Magnetismo" target="_blank">https://espanol.libretexts.org/Bookshelves/Fisica/Fisica_Conceptual/Introducci%C3%B3n_a_la_F%C3%ADsica_(Parque)/04:_F%C3%ADsica_Cl%C3%A1sica_-_Termodin%C3%A1mica,_Electricidad_y_Magnetismo,_y_Luz/10:_Magnetismo</a></li>
+                </ul>
+            </div>
+
+            <div id="toppings-shelf">
+                <div class="topping" draggable="true" ondragstart="drag(event)" id="t1">
+                    <span>🍩</span>
+                    Galvanómetro
+                </div>
+                <div class="topping" draggable="true" ondragstart="drag(event)" id="t2">
+                    <span>🧁</span>
+                    Componentes
+                </div>
+                <div class="topping" draggable="true" ondragstart="drag(event)" id="t3">
+                    <span>🍭</span>
+                    M. Magnético
+                </div>
+                <div class="topping" draggable="true" ondragstart="drag(event)" id="t4">
+                    <span>🍪</span>
+                    M. Mecánico
+                </div>
+            </div>
+        </div>
+        <canvas id="physicsCanvas"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+        const bubble = document.getElementById('info-bubble');
+        const infoTitle = document.getElementById('info-title');
+        const infoText = document.getElementById('info-text');
+
+        let frameCount = 0;
+        let mouse = { x: 0, y: 0 };
+        let isEating = false;
+        let eatTimer = 0;
+
+        const physicsData = {
+            't1': {
+                title: "🍩 El Galvanómetro - ¡Qué delicia!",
+                text: "¡Guau guau! 🐕 Este instrumento es tan dulce como una dona... ¡detecta y mide corrientes eléctricas pequeñitas! Imagina que la corriente es como el glaseado que fluye, y el campo magnético es el horno que hace girar todo. Cuando la corriente 'circula' por el conductor (como cuando yo persigo mi cola), ¡experimenta una fuerza magnética deliciosa! Esto se llama Ley de Lorentz. Ñam ñam! 🍩"
+            },
+            't2': {
+                title: "🧁 Ingredientes del Cupcake Magnético",
+                text: "¡Woof! 🐾 Este cupcake tiene capas deliciosas: 1) La AGUJA indicadora (como la cereza del pastel 🍒), 2) El MUELLE de retorno, un resorte espiral que es como el relleno esponjoso que siempre vuelve a su forma, 3) La BOBINA móvil con N espiras - ¡imagina N vueltas de crema batida! 🍰, 4) El IMÁN permanente que genera el campo B (la base crujiente). Cuando la corriente I fluye, ¡todo gira como cuando meneo mi colita hasta encontrar el equilibrio perfecto! 🐕💫"
+            },
+            't3': {
+                title: "🍭 Momento Magnético - ¡El Giro Dulce!",
+                text: "¡Arf arf! 🐕 Este es el 'twist' del caramelo, ¡la fuerza que hace girar la bobina! La receta mágica es: τm = N·I·A·B·sin(θ). Déjame traducirlo con sabor: N = cuántas vueltas de caramelo 🍭, I = qué tan fuerte fluye la corriente (como el jarabe), A = el tamaño de la bobina (¡más grande, más dulce!), B = la intensidad del campo magnético, θ = el ángulo de inclinación. Cuando θ = 90°, ¡sin(θ) = 1 y el sabor es máximo! τm = N·I·A·B ¡Delicioso! 😋"
+            },
+            't4': {
+                title: "🍪 Momento Mecánico - ¡La Galleta Equilibrada!",
+                text: "¡Guau guau! 🐶 El muelle es como una galleta que siempre quiere volver a su forma original. Opone un momento restaurador: τr = k·φ (donde k es qué tan 'crujiente' es el resorte y φ cuánto giró). ¡El equilibrio perfecto es cuando el giro dulce iguala la resistencia crujiente! τm = τr, entonces N·I·A·B = k·φ. Despejando: φ = (N·A·B/k)·I. ¡Esto significa que mientras más corriente I fluya, más gira la aguja! Es como cuando más galletas me das, ¡más feliz menea mi cola! 🍪🐕💕"
+            }
+        };
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- Utilidades de dibujo estilo boceto ---
+        let seed = 0;
+        function rnd() {
+            seed++;
+            let x = Math.sin(seed) * 10000;
+            return x - Math.floor(x);
+        }
+
+        function drawSketchLine(x1, y1, x2, y2, color = "#2d3436", width = 2) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(x1 + (rnd()-0.5)*3, y1 + (rnd()-0.5)*3);
+            ctx.lineTo(x2 + (randomOffset()), y2 + (randomOffset()));
+            ctx.stroke();
+        }
+
+        function randomOffset() { return (rnd() - 0.5) * 4; }
+
+        // --- Clase Mascota (Perro) ---
+        class Dog {
+            constructor() {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2 + 50;
+                this.scale = 1.2;
+                this.eyeBlink = 0;
+            }
+
+            update() {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2 + 50;
+                if (isEating) {
+                    eatTimer--;
+                    if (eatTimer <= 0) isEating = false;
+                }
+            }
+
+            draw() {
+                seed = Math.floor(frameCount / 6) * 100; // Efecto "Line Boil"
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.scale(this.scale, this.scale);
+
+                // Orejas
+                ctx.fillStyle = "#fab1a0";
+                this.drawBlob(-60, -80, 30, 60, true);
+                this.drawBlob(60, -80, 30, 60, true);
+
+                // Cuerpo/Cabeza
+                ctx.fillStyle = "#ffffff";
+                ctx.strokeStyle = "#2d3436";
+                ctx.lineWidth = 3;
+                this.drawBlob(0, 0, 80, 90, true);
+
+                // Ojos
+                ctx.fillStyle = "#2d3436";
+                let eyeClose = Math.sin(frameCount * 0.1) > 0.98 ? 1 : 15;
+                this.drawBlob(-30, -20, 10, isEating ? 2 : eyeClose, true);
+                this.drawBlob(30, -20, 10, isEating ? 2 : eyeClose, true);
+
+                // Hocico
+                ctx.fillStyle = "#dfe6e9";
+                this.drawBlob(0, 20, 40, 30, true);
+                
+                // Nariz
+                ctx.fillStyle = "#2d3436";
+                this.drawBlob(0, 10, 15, 10, true);
+
+                // Boca
+                if (isEating) {
+                    ctx.fillStyle = "#ff7675";
+                    this.drawBlob(0, 40, 25, 15 + Math.sin(frameCount*0.5)*10, true);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 35, 10, 0, Math.PI);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            drawBlob(x, y, w, h, fill = false) {
+                ctx.beginPath();
+                for (let a = 0; a < Math.PI * 2; a += 0.4) {
+                    let rx = w + (rnd() - 0.5) * 5;
+                    let ry = h + (rnd() - 0.5) * 5;
+                    let px = x + Math.cos(a) * rx;
+                    let py = y + Math.sin(a) * ry;
+                    if (a === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                if (fill) ctx.fill();
+                ctx.stroke();
+            }
+        }
+
+        const myDog = new Dog();
+
+        // --- Lógica de Arrastrar y Soltar (Drag & Drop) ---
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.id);
+        }
+
+        canvas.addEventListener('dragover', (e) => e.preventDefault());
+        canvas.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const id = e.dataTransfer.getData("text");
+            
+            // Si el drop es cerca del perro
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const dist = Math.hypot(x - myDog.x, y - myDog.y);
+            if (dist < 150) {
+                feedDog(id);
+            }
+        });
+
+        // Alternativa para clics en móviles
+        document.querySelectorAll('.topping').forEach(t => {
+            t.addEventListener('click', () => feedDog(t.id));
+        });
+
+        function feedDog(id) {
+            isEating = true;
+            eatTimer = 100;
+            const data = physicsData[id];
+            
+            infoTitle.innerText = data.title;
+            infoText.innerText = data.text;
+            bubble.style.display = "block";
+        }
+
+        function closeBubble() {
+            bubble.style.display = "none";
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Dibujar suelo
+            ctx.strokeStyle = "#00b894";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height - 100);
+            for(let i=0; i<canvas.width; i+=50) {
+                ctx.lineTo(i, canvas.height - 100 + (Math.sin(i*0.01 + frameCount*0.02)*10));
+            }
+            ctx.stroke();
+
+            myDog.update();
+            myDog.draw();
+
+            frameCount++;
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = animate;
+    </script>
+</body>
+</html>
